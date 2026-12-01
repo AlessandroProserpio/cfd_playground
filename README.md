@@ -62,10 +62,13 @@ The notebook introduces:
 
 ```text
 notebooks/
-    01_cfl_condition.ipynb
+    01_CFL_condition.ipynb
     ...
 
 src/
     operators.py
     integrators.py
     pdes.py
+    initial_conditions.py
+    simulation.py
+    plotting.py
