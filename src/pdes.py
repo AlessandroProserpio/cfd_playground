@@ -13,7 +13,7 @@ def advection_rhs(U: Array,
 def diffusion_rhs(U: Array,
                   dx: float,
                   nu: float) -> Array:
-    return -nu * Dxx(U, dx)
+    return nu * Dxx(U, dx)
 
 def burgers_rhs(U: Array,
                 dx: float,

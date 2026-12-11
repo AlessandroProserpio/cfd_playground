@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
 from typing import Callable, Any
+from integrators import euler_step, RK_step
 
 from operators import Array
 from integrators import G
@@ -114,3 +115,76 @@ def compute_error(
         errors.append(error)
 
     return np.array(errors)
+
+
+def cfl_sweep(
+    U0: Array,
+    x: Array,
+    dt_values: Array,
+    T: float,
+    rhs: G,
+    exact_solution: Callable,
+    dx: float,
+) -> tuple[Array, Array]:
+    """
+    Compute the final L2 errors of Euler and RK4 for different timesteps.
+
+    Parameters
+    ----------
+    U0 : Array
+        Initial condition sampled on the spatial grid.
+    x : Array
+        Spatial grid.
+    dt_values : Array
+        Array of timesteps to investigate.
+    T : float
+        Final simulation time.
+    rhs : RHS
+        Spatially discretised PDE right-hand side, with
+        physical parameters already fixed.
+    exact_solution : Callable
+        Exact solution with signature exact_solution(x, t).
+    dx : float
+        Spatial mesh size.
+
+    Returns
+    -------
+    errors_euler : Array
+        Final discrete L2 errors for Forward Euler.
+    errors_rk : Array
+        Final discrete L2 errors for RK4.
+    """
+
+    errors_euler = []
+    errors_rk = []
+
+    for dt in dt_values:
+
+        times_euler, history_euler = simulate(
+            U0, dt, T, rhs, euler_step
+        )
+
+        times_rk, history_rk = simulate(
+            U0, dt, T, rhs, RK_step
+        )
+
+        error_euler = compute_error(
+            history_euler,
+            exact_solution,
+            x,
+            times_euler,
+            dx,
+        )
+
+        error_rk = compute_error(
+            history_rk,
+            exact_solution,
+            x,
+            times_rk,
+            dx,
+        )
+
+        errors_euler.append(error_euler[-1])
+        errors_rk.append(error_rk[-1])
+
+    return np.array(errors_euler), np.array(errors_rk)
