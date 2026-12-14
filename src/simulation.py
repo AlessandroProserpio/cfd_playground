@@ -188,3 +188,60 @@ def cfl_sweep(
         errors_rk.append(error_rk[-1])
 
     return np.array(errors_euler), np.array(errors_rk)
+
+
+def amplification_sweep(
+    U0: Array,
+    dt_values: Array,
+    T: float,
+    rhs: G,
+    stepper: Stepper,
+    dx: float,
+) -> list[tuple[Array, Array]]:
+    """
+    Compute the relative L2 amplification for different timesteps.
+
+    Parameters
+    ----------
+    U0 : Array
+        Initial condition sampled on the spatial grid.
+    dt_values : Array
+        Timesteps to investigate.
+    T : float
+        Final simulation time.
+    rhs : RHS
+        Spatially discretised PDE right-hand side, with
+        physical parameters already fixed.
+    stepper : Stepper
+        Time integration method (Euler or RK4).
+    dx : float
+        Spatial mesh size.
+
+    Returns
+    -------
+    list[tuple[Array, Array]]
+        List containing (times, amplification) for each timestep,
+        in the same order as dt_values.
+    """
+
+    results = []
+
+    for dt in dt_values:
+
+        times, history = simulate(
+            U0,
+            float(dt),
+            T,
+            rhs,
+            stepper,
+        )
+
+        norms = np.sqrt(
+            dx * np.sum(history**2, axis=1)
+        )
+
+        amplification = norms / norms[0]
+
+        results.append((times, amplification))
+
+    return results

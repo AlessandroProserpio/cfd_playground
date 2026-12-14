@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 from matplotlib.axes import Axes
 
@@ -196,5 +197,100 @@ def plot_cfl_errors(
     ax.set_ylabel(r"Final $L^2$ error")
     ax.set_title(title)
     ax.legend()
+
+    return ax
+
+def plot_amplification(
+    lambda_values: np.ndarray,
+    results: list[tuple[np.ndarray, np.ndarray]],
+    threshold: float,
+    ax: Axes | None = None,
+    title: str = "",
+) -> Axes:
+    """
+    Plot relative L2 amplification for different dimensionless
+    timestep parameters.
+
+    Parameters
+    ----------
+    lambda_values : Array
+        Dimensionless timestep values.
+    results : list[tuple[Array, Array]]
+        Simulation results containing (times, amplification).
+    threshold : float
+        Theoretical stability threshold.
+    ax : Axes, optional
+        Axis on which to draw the plot.
+    title : str, optional
+        Figure title.
+
+    Returns
+    -------
+    Axes
+        Axis containing the amplification curves.
+    """
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(9, 5))
+
+    # Separate stable, critical and unstable values
+    critical = np.isclose(lambda_values, threshold, rtol=1e-6)
+    stable = (lambda_values < threshold) & ~critical
+    unstable = (lambda_values > threshold) & ~critical
+
+    # Generate colour palettes
+    stable_colors = sns.color_palette(
+        "Blues", int(stable.sum()) + 2
+    )[2:]
+
+    unstable_colors = sns.color_palette(
+        "Reds", int(unstable.sum()) + 2
+    )[2:]
+
+    i_stable = 0
+    i_unstable = 0
+
+    for lam, (times, amplification) in zip(
+        lambda_values, results
+    ):
+
+        if np.isclose(lam, threshold, rtol=1e-6):
+            color = "black"
+            linestyle = "-"
+            linewidth = 3
+
+        elif lam < threshold:
+            color = stable_colors[i_stable]
+            linestyle = "-"
+            linewidth = 2
+            i_stable += 1
+
+        else:
+            color = unstable_colors[i_unstable]
+            linestyle = "--"
+            linewidth = 2
+            i_unstable += 1
+
+        ax.plot(
+            times,
+            amplification,
+            color=color,
+            linestyle=linestyle,
+            linewidth=linewidth,
+            label=fr"$\lambda={lam:.4f}$",
+        )
+
+    ax.axhline(
+        1,
+        color="gray",
+        linestyle=":",
+        linewidth=1,
+    )
+
+    ax.set_yscale("log")
+    ax.set_xlabel(r"$t$")
+    ax.set_ylabel("Relative amplification")
+    ax.set_title(title)
+    ax.legend(fontsize=8)
 
     return ax

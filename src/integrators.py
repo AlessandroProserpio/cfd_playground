@@ -21,3 +21,16 @@ def RK_step(U: Array,
     k4 = G(U + dt * k3, **params)
 
     return U + dt / 6. * (k1 + 2*k2 + 2*k3 + k4)
+
+## Stability functions 
+def R_euler(z):
+    return 1 + z
+
+
+def R_rk(z):
+    return (
+        1 + z
+        + z**2 / 2
+        + z**3 / 6
+        + z**4 / 24
+    )
